@@ -1,0 +1,3717 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="ブラウザだけで使える英単語学習Webアプリ（フラッシュカード・コピペ一括登録・Gemini AI画像抽出＆意味自動生成対応）" />
+  <title>LexiNote — 自分専用の英単語帳</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F5F8FC;
+      --bg-accent: #EEF3FA;
+      --surface: #FFFFFF;
+      --surface-hover: #F8FAFD;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --primary: #4F6EF7;
+      --primary-hover: #3B5BDB;
+      --primary-soft: #EEF2FF;
+      --primary-ring: rgba(79, 110, 247, 0.22);
+
+      --success: #10B981;
+      --success-hover: #059669;
+      --success-soft: #ECFDF5;
+      --success-border: #A7F3D0;
+
+      --review: #F97316;
+      --review-hover: #EA580C;
+      --review-soft: #FFF7ED;
+      --review-border: #FED7AA;
+
+      --danger: #EF4444;
+      --danger-soft: #FEF2F2;
+
+      --ai: #7C3AED;
+      --ai-soft: #F5F3FF;
+      --ai-border: #DDD6FE;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.03);
+      --shadow-lg: 0 18px 40px rgba(79, 110, 247, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(79, 110, 247, 0.09), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.07), transparent 32%);
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4F6EF7 0%, #38BDF8 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 14px rgba(79, 110, 247, 0.28);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Desktop Nav */
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-accent);
+      padding: 4px;
+      border-radius: 14px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--review-soft);
+      color: var(--review);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .icon-pill-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .api-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      flex-shrink: 0;
+    }
+
+    .api-dot.ready {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 20px 32px;
+    }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .stat-card.total .stat-icon { background: var(--primary-soft); }
+    .stat-card.mastered .stat-value { color: var(--success); }
+    .stat-card.mastered .stat-icon { background: var(--success-soft); }
+    .stat-card.review .stat-value { color: var(--review); }
+    .stat-card.review .stat-icon { background: var(--review-soft); }
+    .stat-card.today .stat-value { color: var(--ai); }
+    .stat-card.today .stat-icon { background: var(--ai-soft); }
+
+    /* Views */
+    .view {
+      display: none;
+      animation: fadeUp 0.22s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .panel + .panel {
+      margin-top: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-desc {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 110, 247, 0.24);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-ai {
+      background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.26);
+    }
+
+    .btn-ai:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.24);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-review {
+      background: var(--review);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.24);
+    }
+
+    .btn-review:hover:not(:disabled) {
+      background: var(--review-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-accent);
+      color: var(--text);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #FECACA;
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: #FEE2E2;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    .btn-lg {
+      padding: 14px 24px;
+      font-size: 15.5px;
+      border-radius: 14px;
+    }
+
+    /* Pills / Segmented controls */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .pill.active.pill-review {
+      background: var(--review);
+      border-color: var(--review);
+    }
+
+    .pill.active.pill-success {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .pill-count {
+      font-size: 11px;
+      opacity: 0.85;
+      background: rgba(15, 23, 42, 0.08);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .pill.active .pill-count {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Study / Flashcard Area */
+    .study-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-chip.on {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .study-progress-wrap {
+      margin-bottom: 18px;
+    }
+
+    .study-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--bg-accent);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4F6EF7 0%, #38BDF8 100%);
+      border-radius: 999px;
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 3D Flashcard */
+    .flashcard-stage {
+      perspective: 1200px;
+      max-width: 640px;
+      margin: 0 auto 20px;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 28px 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FBFF 100%);
+      border-color: #C7D7FE;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .status-new {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .status-review {
+      background: var(--review-soft);
+      color: var(--review);
+    }
+
+    .status-mastered {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .pos-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-accent);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    .speak-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      transition: all 0.15s ease;
+    }
+
+    .speak-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      transform: scale(1.05);
+    }
+
+    .card-center {
+      text-align: center;
+      padding: 18px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .card-word {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .card-meaning {
+      font-size: clamp(22px, 3.8vw, 30px);
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.35;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .card-subword {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .card-example-box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 15px;
+      text-align: left;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .card-example-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .card-hint {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .study-actions {
+      max-width: 640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .study-action-btn {
+      padding: 15px 18px;
+      border-radius: 16px;
+      font-size: 15.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .shortcut-hints {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      margin: 0 2px;
+    }
+
+    /* Empty / Complete States */
+    .empty-state {
+      text-align: center;
+      padding: 42px 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .empty-emoji {
+      font-size: 48px;
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .empty-state p {
+      margin: 0 0 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .summary-stats {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 18px 0 24px;
+      flex-wrap: wrap;
+    }
+
+    .summary-chip {
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .summary-chip.good {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+
+    .summary-chip.again {
+      background: var(--review-soft);
+      color: var(--review);
+      border: 1px solid var(--review-border);
+    }
+
+    /* Import Tabs */
+    .subtabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .subtab-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .subtab-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .subtab-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 4px 14px rgba(79, 110, 247, 0.12);
+    }
+
+    .subtab-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .subtab-btn.active .subtab-icon {
+      background: #fff;
+    }
+
+    .subtab-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .subtab-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    /* Form Controls */
+    .textarea-lg {
+      width: 100%;
+      min-height: 190px;
+      padding: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text);
+      background: var(--bg);
+      resize: vertical;
+      transition: all 0.16s ease;
+    }
+
+    .textarea-lg:focus, .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 4px var(--primary-ring);
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .helper-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-accent);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 3px;
+    }
+
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .mode-switch button.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .info-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      border: 1px solid #C7D7FE;
+      color: #1E3A8A;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .info-banner.warn {
+      background: var(--review-soft);
+      border-color: var(--review-border);
+      color: #9A3412;
+    }
+
+    .info-banner.ai {
+      background: var(--ai-soft);
+      border-color: var(--ai-border);
+      color: #4C1D95;
+    }
+
+    /* Subtle API Badges & Nudge */
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ai-soft);
+      color: var(--ai);
+      border: 1px solid var(--ai-border);
+      white-space: nowrap;
+      vertical-align: middle;
+      line-height: 1.4;
+    }
+
+    .api-nudge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background: #FAF8FF;
+      border: 1px solid var(--ai-border);
+      border-radius: 12px;
+      padding: 9px 13px;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    .api-nudge a {
+      color: var(--ai);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    .api-nudge a:hover {
+      color: #5B21B6;
+    }
+
+    .ai-filled-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ai);
+      background: var(--ai-soft);
+      border: 1px solid var(--ai-border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .card-example-ja {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .word-ex-ja {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Collapsible 1-Min API Guide */
+    .api-guide {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .api-guide summary {
+      padding: 12px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+
+    .api-guide summary:hover {
+      background: var(--bg-accent);
+    }
+
+    .api-guide summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .api-guide summary::after {
+      content: '▸';
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: transform 0.18s ease;
+    }
+
+    .api-guide[open] summary::after {
+      transform: rotate(90deg);
+    }
+
+    .api-guide-body {
+      padding: 12px 15px 15px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--surface);
+    }
+
+    .api-guide-steps {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      line-height: 1.55;
+    }
+
+    .api-guide-steps a {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .staging-ex-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .staging-ex-col .input.ex-ja-input {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: #FAFBFD;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 20px;
+      padding: 34px 20px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-icon {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+
+    .dropzone-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .image-preview-wrap {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      align-items: start;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .image-preview-wrap img {
+      width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #0F172A;
+      border: 1px solid var(--border);
+    }
+
+    /* Preview / Staging Table */
+    .staging-box {
+      margin-top: 20px;
+      border-top: 1.5px solid var(--border);
+      padding-top: 18px;
+    }
+
+    .staging-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .staging-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .staging-row {
+      display: grid;
+      grid-template-columns: 28px minmax(120px, 1fr) minmax(140px, 1.15fr) minmax(160px, 1.4fr) auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .staging-row.dup {
+      background: #FFFBEB;
+      border-color: #FDE68A;
+    }
+
+    .staging-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .staging-row .input {
+      padding: 7px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .dup-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #B45309;
+      background: #FEF3C7;
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Word List */
+    .search-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-input-wrap span {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input-wrap .input {
+      padding-left: 38px;
+    }
+
+    .word-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .word-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 15px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .word-item:hover {
+      border-color: #CBD5E1;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .word-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .word-head-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .word-en {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .word-ja {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .word-ex {
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg);
+      padding: 6px 10px;
+      border-radius: 9px;
+      margin-top: 6px;
+    }
+
+    .word-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: all 0.14s ease;
+    }
+
+    .mini-icon-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .mini-icon-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* Settings & Backup Grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .field-hint a {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+      animation: fadeUp 0.18s ease;
+    }
+
+    .modal-title {
+      margin: 0 0 16px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    .spinner.dark {
+      border-color: rgba(79, 110, 247, 0.2);
+      border-top-color: var(--primary);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0F172A;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastIn 0.22s ease;
+      max-width: 360px;
+    }
+
+    .toast.success { background: #065F46; }
+    .toast.error { background: #991B1B; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+
+    .mobile-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .mnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .mnav-btn .mnav-ico {
+      font-size: 19px;
+      line-height: 1.1;
+    }
+
+    .mnav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .desktop-nav { display: none; }
+      .mobile-nav { display: block; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .settings-grid { grid-template-columns: 1fr; }
+      .image-preview-wrap { grid-template-columns: 1fr; }
+      .staging-row {
+        grid-template-columns: 24px 1fr;
+        gap: 6px;
+      }
+      .staging-row .row-extra {
+        grid-column: 2 / -1;
+      }
+      .toast-stack {
+        left: 16px;
+        right: 16px;
+        bottom: 84px;
+      }
+      .toast { max-width: none; }
+    }
+
+    @media (max-width: 560px) {
+      .container { padding: 14px 14px 28px; }
+      .panel { padding: 18px 15px; border-radius: 20px; }
+      .subtabs { grid-template-columns: 1fr; }
+      .flashcard { min-height: 290px; }
+      .card-face { padding: 20px 18px; }
+      .shortcut-hints { display: none; }
+      .brand-text span { display: none; }
+      .word-item { flex-direction: column; }
+      .word-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" onclick="switchView('study'); return false;">
+        <div class="brand-logo">L</div>
+        <div class="brand-text">
+          <h1>LexiNote</h1>
+          <span>自分専用の英単語帳</span>
+        </div>
+      </a>
+
+      <nav class="desktop-nav" aria-label="メインナビゲーション">
+        <button class="nav-btn active" data-view="study" onclick="switchView('study')">
+          <span>🃏</span> 学習する <span class="nav-badge" id="navReviewBadge" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="import" onclick="switchView('import')">
+          <span>⚡</span> 一括登録
+        </button>
+        <button class="nav-btn" data-view="list" onclick="switchView('list')">
+          <span>📚</span> 単語帳
+        </button>
+        <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+          <span>⚙️</span> 設定・バックアップ
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-pill-btn" onclick="switchView('settings')" title="Gemini API設定">
+          <span class="api-dot" id="headerApiDot"></span>
+          <span id="headerApiText">AI未設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Quick Stats -->
+    <section class="stats-grid" aria-label="学習統計">
+      <div class="stat-card total">
+        <div>
+          <div class="stat-label">登録単語</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-icon">📘</div>
+      </div>
+      <div class="stat-card mastered">
+        <div>
+          <div class="stat-label">覚えた</div>
+          <div class="stat-value" id="statMastered">0</div>
+        </div>
+        <div class="stat-icon">✅</div>
+      </div>
+      <div class="stat-card review">
+        <div>
+          <div class="stat-label">まだ（復習）</div>
+          <div class="stat-value" id="statReview">0</div>
+        </div>
+        <div class="stat-icon">🔥</div>
+      </div>
+      <div class="stat-card today">
+        <div>
+          <div class="stat-label">今日の学習</div>
+          <div class="stat-value" id="statToday">0</div>
+        </div>
+        <div class="stat-icon">✨</div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 1: STUDY ===================== -->
+    <section id="view-study" class="view active">
+      <div class="panel">
+        <div class="filter-row">
+          <div class="pill-group" id="studyModePills">
+            <button class="pill active" data-filter="all" onclick="setStudyFilter('all')">
+              すべて <span class="pill-count" id="pillCountAll">0</span>
+            </button>
+            <button class="pill pill-review" data-filter="review" onclick="setStudyFilter('review')">
+              🔥 まだ（復習） <span class="pill-count" id="pillCountReview">0</span>
+            </button>
+            <button class="pill" data-filter="new" onclick="setStudyFilter('new')">
+              未学習 <span class="pill-count" id="pillCountNew">0</span>
+            </button>
+            <button class="pill pill-success" data-filter="mastered" onclick="setStudyFilter('mastered')">
+              覚えた <span class="pill-count" id="pillCountMastered">0</span>
+            </button>
+          </div>
+
+          <div class="study-controls">
+            <button class="toggle-chip" id="btnDirection" onclick="toggleDirection()">
+              🇬🇧 英 → 🇯🇵 日
+            </button>
+            <button class="toggle-chip" id="btnShuffle" onclick="toggleShuffle()">
+              🔀 シャッフル
+            </button>
+            <button class="toggle-chip" onclick="startStudySession(true)" title="最初からやり直す">
+              ↻ リセット
+            </button>
+          </div>
+        </div>
+
+        <div id="studyContent"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 2: BULK IMPORT ===================== -->
+    <section id="view-import" class="view">
+      <div class="subtabs">
+        <button class="subtab-btn active" id="subtab-text" onclick="switchImportTab('text')">
+          <div class="subtab-icon">📋</div>
+          <div>
+            <div class="subtab-title">テキストのコピペで一括登録</div>
+            <div class="subtab-sub">「apple: りんご」や長文・単語リストをまとめて取り込み</div>
+          </div>
+        </button>
+        <button class="subtab-btn" id="subtab-image" onclick="switchImportTab('image')">
+          <div class="subtab-icon">📸</div>
+          <div>
+            <div class="subtab-title" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>写真・画像からAI一括登録</span>
+              <span class="api-badge">✨ 要Gemini API</span>
+            </div>
+            <div class="subtab-sub">単語帳やノートを撮るだけで意味・例文まで自動生成</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Import Panel 1: Copy-Paste -->
+      <div class="panel" id="import-pane-text">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📋 テキストのコピペで一括取り込み</h2>
+            <p class="panel-desc">「apple: りんご」のような対訳リストはもちろん、<strong>英単語だけの行（例：efficient）</strong>を混ぜて貼り付けてもAIで意味・例文を自動生成できます。</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn btn-outline btn-sm" onclick="fillPasteSample('mixed')">✨ 英単語のみ混在例</button>
+            <button class="btn btn-outline btn-sm" onclick="fillPasteSample('pairs')">📝 対訳リスト例</button>
+            <button class="btn btn-outline btn-sm" onclick="fillPasteSample('passage')">📰 長文例</button>
+          </div>
+        </div>
+
+        <div id="passageDetectBanner" class="info-banner" style="display:none;">
+          <span>💡 英語の長文を検出しました。「長文から単語を抽出」モードに切り替えると英単語を自動ピックアップできます。</span>
+          <button class="btn btn-primary btn-sm" onclick="setTextParseMode('passage')">長文抽出に切替</button>
+        </div>
+
+        <textarea
+          id="bulkTextarea"
+          class="textarea-lg"
+          placeholder="例（意味あり・英単語のみを混ぜてOK）：&#10;apple: りんご&#10;efficient&#10;ubiquitous&#10;take into account 考慮に入れる&#10;&#10;※ 意味がない行だけ「AIで意味・例文を自動生成して解析」で補完できます"
+          oninput="handleBulkTextInput()"
+        ></textarea>
+
+        <div class="helper-bar">
+          <div class="mode-switch" role="tablist">
+            <button id="modeLineBtn" class="active" onclick="setTextParseMode('lines')">1行ずつ分割（標準）</button>
+            <button id="modePassageBtn" onclick="setTextParseMode('passage')">長文から英単語を抽出</button>
+          </div>
+
+          <div class="pill-group">
+            <button class="btn btn-ghost btn-sm" onclick="clearTextImport()">クリア</button>
+            <button class="btn btn-primary" onclick="parseBulkText(true)">一括解析（プレビュー）</button>
+            <span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-ai" id="btnAiAutoGenerateText" onclick="parseAndAiGenerateText()">
+                ✨ AIで意味・例文を自動生成して解析
+              </button>
+              <span class="api-badge">✨ 要Gemini API</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="textApiNudge" class="api-nudge" style="display:none;">
+          <span>💡 ※無料のGemini APIキーを設定すると使えます（<a href="#" onclick="openApiKeySettings(); return false;">設定画面へ</a>）。※「apple: りんご」形式の通常登録やフラッシュカード学習はAPIキーなしでそのまま使えます。</span>
+        </div>
+        <div id="textAiStatusMsg" style="margin-top:10px; font-size:13px; color:var(--text-secondary); font-weight:600; display:none;"></div>
+
+        <!-- Text Staging Area -->
+        <div id="textStagingWrap" class="staging-box" style="display:none;">
+          <div class="staging-head">
+            <div>
+              <strong id="textStagingCount">0件を検出</strong>
+              <span style="font-size:12.5px; color:var(--text-secondary); margin-left:8px;">登録前に内容を自由に編集できます</span>
+            </div>
+            <div class="pill-group">
+              <button class="btn btn-outline btn-sm" onclick="toggleAllStaged('text', true)">すべて選択</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleAllStaged('text', false)">選択解除</button>
+              <button class="btn btn-success" onclick="commitStaged('text')">✅ 選択した単語を一括登録</button>
+            </div>
+          </div>
+          <div class="staging-list" id="textStagingList"></div>
+        </div>
+      </div>
+
+      <!-- Import Panel 2: Photo / Gemini API -->
+      <div class="panel" id="import-pane-image" style="display:none;">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📸 写真・画像からAI一括取り込み <span class="api-badge">✨ 要Gemini API</span></h2>
+            <p class="panel-desc">単語帳・ノート・プリントの写真をアップロードすると、Gemini AIが英単語・日本語の意味・短い例文を自動抽出します。</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="openApiKeySettings()">⚙️ APIキー設定</button>
+        </div>
+
+        <div id="imageApiWarning" class="api-nudge" style="display:none; margin-top:0; margin-bottom:14px;">
+          <span>💡 ※無料のGemini APIキーを設定すると使えます（<a href="#" onclick="openApiKeySettings(); return false;">設定画面へ</a>）。※コピペ登録やフラッシュカード学習はAPIキーなしでも使えます。</span>
+        </div>
+
+        <div id="imageDropzone" class="dropzone" onclick="document.getElementById('imageFileInput').click()">
+          <div class="dropzone-icon">📷</div>
+          <div class="dropzone-title">クリックして写真を選択、またはここにドラッグ＆ドロップ</div>
+          <div class="dropzone-sub">JPG / PNG / WebP 対応・スマホのカメラ撮影もOK（画像は自動で最適化して送信します）</div>
+          <div style="margin-top:10px;"><span class="api-badge">✨ 要Gemini API</span></div>
+          <input id="imageFileInput" type="file" accept="image/*" style="display:none;" onchange="handleImageFileSelect(event)" />
+        </div>
+
+        <div id="imagePreviewBox" class="image-preview-wrap" style="display:none; margin-top:14px;">
+          <img id="imagePreviewEl" alt="アップロードされた画像プレビュー" />
+          <div>
+            <div style="font-weight:800; font-size:15px; margin-bottom:4px;" id="imageFileName">selected-image.jpg</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;" id="imageFileMeta">読み込み完了</div>
+
+            <div class="field-group">
+              <label class="form-label" for="imagePromptExtra">抽出のヒント（任意）</label>
+              <input id="imagePromptExtra" class="input" type="text" placeholder="例：赤シート用の重要語だけ抽出 / 熟語も含めて / TOEIC向けに" />
+            </div>
+
+            <div class="pill-group">
+              <button class="btn btn-ai" id="btnRunGeminiImage" onclick="extractWordsFromImage()">
+                ✨ AIで英単語を抽出する
+              </button>
+              <button class="btn btn-outline" onclick="resetImageUpload()">別の画像を選ぶ</button>
+            </div>
+            <div id="imageStatusMsg" style="margin-top:10px; font-size:13px; color:var(--text-secondary);"></div>
+          </div>
+        </div>
+
+        <!-- Image Staging Area -->
+        <div id="imageStagingWrap" class="staging-box" style="display:none;">
+          <div class="staging-head">
+            <div>
+              <strong id="imageStagingCount">0件を抽出しました</strong>
+              <span style="font-size:12.5px; color:var(--text-secondary); margin-left:8px;">確認・修正してワンクリックで登録できます</span>
+            </div>
+            <div class="pill-group">
+              <button class="btn btn-outline btn-sm" onclick="toggleAllStaged('image', true)">すべて選択</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleAllStaged('image', false)">選択解除</button>
+              <button class="btn btn-success" onclick="commitStaged('image')">✅ まとめて一括登録</button>
+            </div>
+          </div>
+          <div class="staging-list" id="imageStagingList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 3: WORD LIST ===================== -->
+    <section id="view-list" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">📚 登録した単語帳</h2>
+            <p class="panel-desc">単語の検索・編集・ステータス切り替え・音声読み上げができます。</p>
+          </div>
+          <div class="pill-group">
+            <button class="btn btn-primary btn-sm" onclick="openWordModal()">＋ 1語追加</button>
+            <button class="btn btn-outline btn-sm" onclick="switchView('import')">⚡ 一括登録へ</button>
+          </div>
+        </div>
+
+        <div class="search-toolbar">
+          <div class="search-input-wrap">
+            <span>🔍</span>
+            <input id="listSearchInput" class="input" type="search" placeholder="英単語・日本語の意味・例文で検索..." oninput="renderWordList()" />
+          </div>
+          <select id="listSortSelect" class="select" style="width:auto; min-width:155px;" onchange="renderWordList()">
+            <option value="newest">新しい順</option>
+            <option value="oldest">古い順</option>
+            <option value="alpha">A → Z 順</option>
+            <option value="reviewFirst">復習を優先</option>
+          </select>
+        </div>
+
+        <div class="pill-group" style="margin-bottom:16px;" id="listFilterPills">
+          <button class="pill active" data-list-filter="all" onclick="setListFilter('all')">すべて</button>
+          <button class="pill pill-review" data-list-filter="review" onclick="setListFilter('review')">🔥 まだ（復習）</button>
+          <button class="pill" data-list-filter="new" onclick="setListFilter('new')">未学習</button>
+          <button class="pill pill-success" data-list-filter="mastered" onclick="setListFilter('mastered')">✅ 覚えた</button>
+        </div>
+
+        <div id="wordListContainer" class="word-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 4: SETTINGS & BACKUP ===================== -->
+    <section id="view-settings" class="view">
+      <div class="settings-grid">
+        <!-- Gemini API Settings -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">✨ Gemini API 設定</h2>
+              <p class="panel-desc">写真からの単語抽出や、意味・例文の自動補完に使います。</p>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="form-label" for="apiKeyInput">Gemini APIキー</label>
+            <div class="input-row">
+              <input id="apiKeyInput" class="input" type="password" value="" placeholder="発行したGemini APIキーを貼り付け" autocomplete="off" />
+              <button class="btn btn-outline btn-sm" type="button" onclick="toggleApiKeyVisibility()" id="btnToggleKey">表示</button>
+            </div>
+            <div class="field-hint">
+              キーはこのブラウザの <code>LocalStorage</code> にのみ保存され、外部サーバー（Google Gemini API以外）には送信されません。<br />
+              未取得の方は <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> から無料で作成できます。
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="form-label" for="geminiModelSelect">使用モデル</label>
+            <select id="geminiModelSelect" class="select" onchange="handleModelSelectChange()">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（標準・新規無料枠対応・おすすめ）</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash（高性能）</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+              <option value="custom">カスタムモデル名を手入力...</option>
+            </select>
+            <div id="customModelWrap" style="display:none; margin-top:8px;">
+              <input id="customModelInput" class="input" type="text" placeholder="例：gemini-3.5-flash-lite / gemini-3.8-flash" oninput="handleCustomModelInput()" />
+            </div>
+            <div class="field-hint">
+              選択したモデルは自動で保存されます。無料枠の上限やエラー発生時は、<code>gemini-3.5-flash-lite</code> 等の対応モデルへ自動でフォールバック試行します。
+            </div>
+          </div>
+
+          <div class="pill-group">
+            <button class="btn btn-primary" onclick="saveApiSettings()">設定を保存</button>
+            <button class="btn btn-outline" id="btnTestApi" onclick="testGeminiConnection()">接続テスト</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearApiKey()">キーを削除</button>
+          </div>
+          <div id="apiTestResult" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
+
+          <details class="api-guide">
+            <summary>📘 無料のGemini APIキーの取得方法（約1分）</summary>
+            <div class="api-guide-body">
+              <ol class="api-guide-steps">
+                <li>
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio（APIキー発行ページ）</a> にアクセスし、お持ちのGoogleアカウントでログインします。
+                </li>
+                <li>
+                  画面にある <strong>「Create API key（APIキーを作成）」</strong> ボタンを押してキーを発行します（無料枠でそのまま使えます）。
+                </li>
+                <li>
+                  表示されたAPIキーの文字列をコピーして、上の「Gemini APIキー」欄に貼り付け、<strong>「設定を保存」</strong> を押せば完了です！
+                </li>
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <!-- Backup & Data Management -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">💾 データ管理・バックアップ</h2>
+              <p class="panel-desc">学習データはブラウザに自動保存されます。機種変更や万が一のためにJSONで保存できます。</p>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="form-label">バックアップの書き出し / 読み込み</label>
+            <div class="pill-group">
+              <button class="btn btn-primary" onclick="exportBackupJson()">⬇️ JSONを書き出す</button>
+              <button class="btn btn-outline" onclick="document.getElementById('backupFileInput').click()">⬆️ JSONを読み込む</button>
+              <input id="backupFileInput" type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)" />
+            </div>
+            <div class="field-hint">
+              読み込み時は既存の単語と自動マージ（重複スキップ）または上書きを選べます。APIキーはバックアップに含まれません。
+            </div>
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+          <div class="field-group">
+            <label class="form-label">サンプル単語・リセット</label>
+            <div class="pill-group">
+              <button class="btn btn-outline btn-sm" onclick="addStarterSamples()">🎓 大学英語サンプルを追加</button>
+              <button class="btn btn-outline btn-sm" onclick="resetAllStatuses()">🔄 学習ステータスを初期化</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="deleteAllWords()">🗑️ すべての単語を削除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+    <div class="mobile-nav-grid">
+      <button class="mnav-btn active" data-view="study" onclick="switchView('study')">
+        <span class="mnav-ico">🃏</span>
+        <span>学習</span>
+      </button>
+      <button class="mnav-btn" data-view="import" onclick="switchView('import')">
+        <span class="mnav-ico">⚡</span>
+        <span>一括登録</span>
+      </button>
+      <button class="mnav-btn" data-view="list" onclick="switchView('list')">
+        <span class="mnav-ico">📚</span>
+        <span>単語帳</span>
+      </button>
+      <button class="mnav-btn" data-view="settings" onclick="switchView('settings')">
+        <span class="mnav-ico">⚙️</span>
+        <span>設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Single Word Modal -->
+  <div id="wordModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeWordModal()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
+      <h3 id="wordModalTitle" class="modal-title">単語を編集</h3>
+      <input type="hidden" id="editWordId" />
+      <div class="field-group">
+        <label class="form-label" for="editWordEn">英単語・熟語 *</label>
+        <input id="editWordEn" class="input" type="text" placeholder="例：inevitable" />
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="editWordJa">日本語の意味 *</label>
+        <input id="editWordJa" class="input" type="text" placeholder="例：避けられない、必然的な" />
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="editWordPos">品詞・タグ（任意）</label>
+        <input id="editWordPos" class="input" type="text" placeholder="例：形容詞 / 動詞 / 熟語" />
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="editWordEx">短い例文（任意）</label>
+        <input id="editWordEx" class="input" type="text" placeholder="例：Change is inevitable in university life." />
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="editWordExJa">例文の日本語訳（任意）</label>
+        <input id="editWordExJa" class="input" type="text" placeholder="例：大学生活において変化は避けられない。" />
+      </div>
+      <div class="field-group">
+        <label class="form-label" for="editWordStatus">学習ステータス</label>
+        <select id="editWordStatus" class="select">
+          <option value="new">未学習</option>
+          <option value="review">まだ（復習）</option>
+          <option value="mastered">覚えた</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeWordModal()">キャンセル</button>
+        <button class="btn btn-primary" onclick="saveWordModal()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    /* ============================================================
+       Storage Keys & App State
+       ============================================================ */
+    const STORAGE_KEYS = {
+      WORDS: 'lexinote_public_words_v1',
+      INIT: 'lexinote_public_initialized_v1',
+      STATS: 'lexinote_public_stats_v1',
+      API_KEY: 'lexinote_public_gemini_api_key',
+      MODEL: 'lexinote_public_gemini_model'
+    };
+
+    const DEFAULT_GEMINI_API_KEY = "";
+
+    const STARTER_WORDS = [
+      { word: 'resilient', meaning: '回復力のある、しなやかな', pos: '形', example: 'College students are often more resilient than they realize.', exampleJa: '大学生は自分が思う以上に回復力があることが多い。', status: 'new' },
+      { word: 'ubiquitous', meaning: 'どこにでもある、至る所に存在する', pos: '形', example: 'Smartphones have become ubiquitous on campus.', exampleJa: 'スマートフォンはキャンパス内でどこにでもある存在になった。', status: 'review' },
+      { word: 'perspective', meaning: '見方、観点、視野', pos: '名', example: 'Studying abroad gave me a fresh perspective on life.', exampleJa: '留学は私に人生に対する新しい視点を与えてくれた。', status: 'new' },
+      { word: 'implement', meaning: '実施する、実行に移す', pos: '動', example: 'The university plans to implement a new online system.', exampleJa: '大学は新しいオンラインシステムを導入する予定だ。', status: 'review' },
+      { word: 'concise', meaning: '簡潔な、要領を得た', pos: '形', example: 'Try to keep your presentation clear and concise.', exampleJa: 'プレゼンは明快かつ簡潔にまとめるようにしよう。', status: 'mastered' }
+    ];
+
+    const STOP_WORDS = new Set([
+      'the','and','for','that','this','with','from','have','has','had','are','was','were','been','being',
+      'will','would','could','should','can','may','might','must','not','but','you','your','yours','they',
+      'them','their','theirs','she','her','hers','his','him','its','our','ours','who','whom','whose',
+      'which','what','when','where','why','how','all','any','both','each','few','more','most','other',
+      'some','such','than','too','very','just','into','onto','over','under','after','before','about',
+      'also','then','there','here','only','even','because','while','through','during','between','without',
+      'within','against','among','around','above','below','does','did','done','doing','make','made',
+      'get','got','like','one','two','three','out','off','down','back','now','well','still','much','many'
+    ]);
+
+    const state = {
+      words: [],
+      stats: { date: todayStr(), studiedToday: 0 },
+      currentView: 'study',
+      importTab: 'text',
+      textParseMode: 'lines',
+      // Study state
+      studyFilter: 'all',
+      direction: 'en2ja', // 'en2ja' | 'ja2en'
+      shuffle: false,
+      queue: [],
+      queueIndex: 0,
+      isFlipped: false,
+      sessionResults: { mastered: 0, review: 0 },
+      // List state
+      listFilter: 'all',
+      // Staging arrays
+      textStaged: [],
+      imageStaged: [],
+      // Uploaded image payload
+      uploadedImage: null, // { base64, mimeType, name, width, height }
+      // Prevent duplicate AI submissions
+      isAiTextLoading: false,
+      isAiImageLoading: false
+    };
+
+    /* ============================================================
+       Utilities
+       ============================================================ */
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function generateId() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeWordKey(word) {
+      return String(word || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function showToast(message, type = 'info') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    function speakText(text, event) {
+      if (event) event.stopPropagation();
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('このブラウザは音声読み上げに対応していません', 'error');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakWordById(id, field, event) {
+      if (event) event.stopPropagation();
+      const item = state.words.find(w => w.id === id);
+      if (!item) return;
+      speakText(field === 'example' ? item.example : item.word);
+    }
+
+    /* ============================================================
+       Persistence (LocalStorage)
+       ============================================================ */
+    function loadState() {
+      try {
+        const rawWords = localStorage.getItem(STORAGE_KEYS.WORDS);
+        const initialized = localStorage.getItem(STORAGE_KEYS.INIT);
+        if (rawWords) {
+          const parsed = JSON.parse(rawWords);
+          if (Array.isArray(parsed)) {
+            state.words = parsed.map(normalizeStoredWord);
+          }
+        } else if (!initialized) {
+          // First-time launch: seed helpful starter words so user can test immediately
+          const now = Date.now();
+          state.words = STARTER_WORDS.map((item, idx) => ({
+            id: generateId(),
+            word: item.word,
+            meaning: item.meaning,
+            pos: item.pos || '',
+            example: item.example || '',
+            exampleJa: item.exampleJa || '',
+            status: item.status || 'new',
+            createdAt: now - (STARTER_WORDS.length - idx) * 1000,
+            updatedAt: now
+          }));
+          localStorage.setItem(STORAGE_KEYS.INIT, '1');
+          saveWords();
+        }
+      } catch (e) {
+        console.error('Failed to load words:', e);
+        state.words = [];
+      }
+
+      try {
+        const rawStats = localStorage.getItem(STORAGE_KEYS.STATS);
+        if (rawStats) {
+          const s = JSON.parse(rawStats);
+          if (s && s.date === todayStr()) {
+            state.stats = s;
+          } else {
+            state.stats = { date: todayStr(), studiedToday: 0 };
+          }
+        }
+      } catch {
+        state.stats = { date: todayStr(), studiedToday: 0 };
+      }
+
+      // Populate settings fields
+      const apiKey = getApiKey();
+      const model = getGeminiModel();
+      document.getElementById('apiKeyInput').value = apiKey;
+      const modelSelect = document.getElementById('geminiModelSelect');
+      const customWrap = document.getElementById('customModelWrap');
+      const customInput = document.getElementById('customModelInput');
+      const presetValues = [...modelSelect.options].map(o => o.value).filter(v => v !== 'custom');
+      if (presetValues.includes(model)) {
+        modelSelect.value = model;
+        customWrap.style.display = 'none';
+        customInput.value = '';
+      } else {
+        modelSelect.value = 'custom';
+        customWrap.style.display = 'block';
+        customInput.value = model;
+      }
+      updateApiIndicators();
+    }
+
+    function normalizeStoredWord(w) {
+      const rawId = typeof w.id === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(w.id) ? w.id : generateId();
+      return {
+        id: rawId,
+        word: String(w.word || '').trim(),
+        meaning: String(w.meaning || '').trim(),
+        pos: String(w.pos || '').trim(),
+        example: String(w.example || '').trim(),
+        exampleJa: String(w.exampleJa || '').trim(),
+        status: ['new', 'review', 'mastered'].includes(w.status) ? w.status : 'new',
+        createdAt: Number(w.createdAt) || Date.now(),
+        updatedAt: Number(w.updatedAt) || Date.now()
+      };
+    }
+
+    function saveWords() {
+      localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
+      localStorage.setItem(STORAGE_KEYS.INIT, '1');
+      updateStatsUI();
+    }
+
+    function saveStats() {
+      if (state.stats.date !== todayStr()) {
+        state.stats = { date: todayStr(), studiedToday: 0 };
+      }
+      localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(state.stats));
+      updateStatsUI();
+    }
+
+    function getApiKey() {
+      return (localStorage.getItem(STORAGE_KEYS.API_KEY) || DEFAULT_GEMINI_API_KEY).trim();
+    }
+
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+    function isDeprecatedGeminiModel(modelName) {
+      return /^gemini-2\./i.test(String(modelName || '').trim());
+    }
+
+    function getGeminiModel() {
+      let saved = (localStorage.getItem(STORAGE_KEYS.MODEL) || '').trim();
+      if (!saved || isDeprecatedGeminiModel(saved)) {
+        saved = DEFAULT_GEMINI_MODEL;
+        localStorage.setItem(STORAGE_KEYS.MODEL, saved);
+      }
+      return saved;
+    }
+
+    /* ============================================================
+       Navigation & Stats UI
+       ============================================================ */
+    function switchView(viewName) {
+      state.currentView = viewName;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      if (viewName === 'study') {
+        if (state.queue.length === 0) startStudySession(false);
+        else renderStudyView();
+      } else if (viewName === 'list') {
+        renderWordList();
+      } else if (viewName === 'import') {
+        updateApiIndicators();
+      }
+    }
+
+    function updateStatsUI() {
+      const total = state.words.length;
+      const mastered = state.words.filter(w => w.status === 'mastered').length;
+      const review = state.words.filter(w => w.status === 'review').length;
+      const fresh = state.words.filter(w => w.status === 'new').length;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statMastered').textContent = mastered;
+      document.getElementById('statReview').textContent = review;
+      document.getElementById('statToday').textContent = state.stats.studiedToday || 0;
+
+      document.getElementById('pillCountAll').textContent = total;
+      document.getElementById('pillCountReview').textContent = review;
+      document.getElementById('pillCountNew').textContent = fresh;
+      document.getElementById('pillCountMastered').textContent = mastered;
+
+      const badge = document.getElementById('navReviewBadge');
+      if (review > 0) {
+        badge.textContent = review;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function openApiKeySettings() {
+      switchView('settings');
+      setTimeout(() => {
+        const input = document.getElementById('apiKeyInput');
+        if (input) {
+          input.focus();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 60);
+    }
+
+    function updateApiIndicators() {
+      const hasKey = Boolean(getApiKey());
+      const dot = document.getElementById('headerApiDot');
+      const text = document.getElementById('headerApiText');
+      dot.classList.toggle('ready', hasKey);
+      text.textContent = hasKey ? 'Gemini準備OK' : 'AI未設定';
+
+      const warn = document.getElementById('imageApiWarning');
+      if (warn) warn.style.display = hasKey ? 'none' : 'flex';
+
+      const textNudge = document.getElementById('textApiNudge');
+      if (textNudge) textNudge.style.display = hasKey ? 'none' : 'flex';
+    }
+
+    /* ============================================================
+       Study Mode (Flashcards & Review)
+       ============================================================ */
+    function getFilteredStudyWords() {
+      if (state.studyFilter === 'all') return [...state.words];
+      return state.words.filter(w => w.status === state.studyFilter);
+    }
+
+    function setStudyFilter(filter) {
+      state.studyFilter = filter;
+      document.querySelectorAll('#studyModePills .pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.filter === filter);
+      });
+      startStudySession(true);
+    }
+
+    function toggleDirection() {
+      state.direction = state.direction === 'en2ja' ? 'ja2en' : 'en2ja';
+      const btn = document.getElementById('btnDirection');
+      btn.textContent = state.direction === 'en2ja' ? '🇬🇧 英 → 🇯🇵 日' : '🇯🇵 日 → 🇬🇧 英';
+      btn.classList.toggle('on', state.direction === 'ja2en');
+      state.isFlipped = false;
+      renderStudyView();
+    }
+
+    function toggleShuffle() {
+      state.shuffle = !state.shuffle;
+      document.getElementById('btnShuffle').classList.toggle('on', state.shuffle);
+      startStudySession(true);
+    }
+
+    function startStudySession(resetIndex = true) {
+      let pool = getFilteredStudyWords();
+      if (state.shuffle) {
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+      } else {
+        // Put review words slightly earlier when in 'all' mode? Keep user-friendly newest/order
+        pool.sort((a, b) => b.createdAt - a.createdAt);
+      }
+      state.queue = pool.map(w => w.id);
+      if (resetIndex) {
+        state.queueIndex = 0;
+        state.isFlipped = false;
+        state.sessionResults = { mastered: 0, review: 0 };
+      }
+      renderStudyView();
+    }
+
+    function getCurrentStudyWord() {
+      const id = state.queue[state.queueIndex];
+      if (!id) return null;
+      return state.words.find(w => w.id === id) || null;
+    }
+
+    function flipCard() {
+      if (!getCurrentStudyWord()) return;
+      state.isFlipped = !state.isFlipped;
+      const cardEl = document.getElementById('activeFlashcard');
+      if (cardEl) cardEl.classList.toggle('flipped', state.isFlipped);
+    }
+
+    function markCurrentWord(newStatus) {
+      const wordObj = getCurrentStudyWord();
+      if (!wordObj) return;
+
+      wordObj.status = newStatus;
+      wordObj.updatedAt = Date.now();
+      saveWords();
+
+      if (state.stats.date !== todayStr()) {
+        state.stats = { date: todayStr(), studiedToday: 0 };
+      }
+      state.stats.studiedToday += 1;
+      saveStats();
+
+      if (newStatus === 'mastered') state.sessionResults.mastered += 1;
+      else state.sessionResults.review += 1;
+
+      state.queueIndex += 1;
+      state.isFlipped = false;
+      renderStudyView();
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'mastered') return '<span class="status-badge status-mastered">✅ 覚えた</span>';
+      if (status === 'review') return '<span class="status-badge status-review">🔥 まだ（復習）</span>';
+      return '<span class="status-badge status-new">✨ 未学習</span>';
+    }
+
+    function renderStudyView() {
+      const container = document.getElementById('studyContent');
+      updateStatsUI();
+
+      // Case 1: No words in this filter
+      if (state.queue.length === 0) {
+        if (state.words.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-emoji">🌱</div>
+              <h3>まだ単語が登録されていません</h3>
+              <p>コピペやノートの写真から、英単語をまとめて取り込んで学習を始めましょう！</p>
+              <div class="pill-group" style="justify-content:center;">
+                <button class="btn btn-primary" onclick="switchView('import')">⚡ 単語を一括登録する</button>
+                <button class="btn btn-outline" onclick="addStarterSamples()">🎓 サンプル単語を入れる</button>
+              </div>
+            </div>
+          `;
+        } else if (state.studyFilter === 'review') {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-emoji">🎉</div>
+              <h3>復習待ちの単語はありません！</h3>
+              <p>「まだ（復習）」になっている単語はゼロです。素晴らしいペースです！</p>
+              <button class="btn btn-primary" onclick="setStudyFilter('all')">すべての単語で学習する</button>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-emoji">📭</div>
+              <h3>この条件に当てはまる単語がありません</h3>
+              <p>別のフィルターに切り替えるか、新しい単語を登録してみてください。</p>
+              <button class="btn btn-primary" onclick="setStudyFilter('all')">すべての単語を表示</button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      // Case 2: Session completed!
+      if (state.queueIndex >= state.queue.length) {
+        const reviewNowCount = state.words.filter(w => w.status === 'review').length;
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-emoji">🏆</div>
+            <h3>セッション完了！おつかれさま</h3>
+            <p>${state.queue.length}語のカードを一周しました。</p>
+            <div class="summary-stats">
+              <div class="summary-chip good">✅ 覚えた：${state.sessionResults.mastered}語</div>
+              <div class="summary-chip again">🔥 まだ（復習）：${state.sessionResults.review}語</div>
+            </div>
+            <div class="pill-group" style="justify-content:center;">
+              ${reviewNowCount > 0
+                ? `<button class="btn btn-review btn-lg" onclick="setStudyFilter('review')">🔥 「まだ」の${reviewNowCount}語だけ復習テスト</button>`
+                : ''
+              }
+              <button class="btn btn-primary btn-lg" onclick="startStudySession(true)">↻ もう一度やる</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 3: Active Flashcard
+      const item = getCurrentStudyWord();
+      if (!item) {
+        state.queueIndex += 1;
+        renderStudyView();
+        return;
+      }
+
+      const progressPct = Math.round(((state.queueIndex) / state.queue.length) * 100);
+      const isEnFirst = state.direction === 'en2ja';
+      const frontMain = isEnFirst ? item.word : (item.meaning || '（意味未設定）');
+      const backMain = isEnFirst ? (item.meaning || '（意味未設定）') : item.word;
+      const backSub = isEnFirst ? item.word : (item.meaning || '');
+
+      container.innerHTML = `
+        <div class="study-progress-wrap">
+          <div class="study-progress-meta">
+            <span>カード ${state.queueIndex + 1} / ${state.queue.length}</span>
+            <span>進捗 ${progressPct}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${progressPct}%"></div>
+          </div>
+        </div>
+
+        <div class="flashcard-stage">
+          <div id="activeFlashcard" class="flashcard ${state.isFlipped ? 'flipped' : ''}" onclick="flipCard()">
+            <!-- Front -->
+            <div class="card-face card-front">
+              <div class="card-top">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${renderStatusBadge(item.status)}
+                  ${item.pos ? `<span class="pos-tag">${escapeHtml(item.pos)}</span>` : ''}
+                </div>
+                ${isEnFirst
+                  ? `<button class="speak-btn" title="発音を聞く (S)" onclick="speakWordById('${item.id}', 'word', event)">🔊</button>`
+                  : `<span style="font-size:12px; color:var(--text-muted); font-weight:700;">意味から英単語を答えよう</span>`
+                }
+              </div>
+
+              <div class="card-center">
+                <div class="card-word">${escapeHtml(frontMain)}</div>
+              </div>
+
+              <div class="card-hint">タップまたは Space キーで答えを見る</div>
+            </div>
+
+            <!-- Back -->
+            <div class="card-face card-back">
+              <div class="card-top">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${renderStatusBadge(item.status)}
+                  ${item.pos ? `<span class="pos-tag">${escapeHtml(item.pos)}</span>` : ''}
+                </div>
+                <button class="speak-btn" title="発音を聞く (S)" onclick="speakWordById('${item.id}', 'word', event)">🔊</button>
+              </div>
+
+              <div class="card-center">
+                <div class="card-subword">${escapeHtml(backSub)}</div>
+                <div class="card-meaning">${escapeHtml(backMain)}</div>
+                ${item.example
+                  ? `<div class="card-example-box" onclick="speakWordById('${item.id}', 'example', event)" title="クリックで例文を読み上げ">
+                      <div class="card-example-label">Example 🔊</div>
+                      <div>${escapeHtml(item.example)}</div>
+                      ${item.exampleJa ? `<div class="card-example-ja">${escapeHtml(item.exampleJa)}</div>` : ''}
+                    </div>`
+                  : ''
+                }
+              </div>
+
+              <div class="card-hint">下のボタンで記録して次のカードへ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="study-actions">
+          <button class="btn btn-review study-action-btn" onclick="markCurrentWord('review')">
+            <span>🔥</span> まだ（復習）
+          </button>
+          <button class="btn btn-success study-action-btn" onclick="markCurrentWord('mastered')">
+            <span>✅</span> 覚えた！
+          </button>
+        </div>
+
+        <div class="shortcut-hints">
+          ショートカット：<span class="kbd">Space</span> めくる ／ <span class="kbd">←</span> まだ（復習） ／ <span class="kbd">→</span> 覚えた ／ <span class="kbd">S</span> 発音
+        </div>
+      `;
+    }
+
+    // Keyboard shortcuts for fast desktop study
+    document.addEventListener('keydown', (e) => {
+      if (state.currentView !== 'study') return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (document.getElementById('wordModalBackdrop').classList.contains('open')) return;
+      if (!getCurrentStudyWord()) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.key === 'ArrowLeft' || e.key === '1') {
+        e.preventDefault();
+        markCurrentWord('review');
+      } else if (e.key === 'ArrowRight' || e.key === '2') {
+        e.preventDefault();
+        markCurrentWord('mastered');
+      } else if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const cur = getCurrentStudyWord();
+        if (cur) speakText(cur.word);
+      }
+    });
+
+    /* ============================================================
+       Bulk Import 1: Copy-Paste Text Parser
+       ============================================================ */
+    function switchImportTab(tab) {
+      state.importTab = tab;
+      document.getElementById('subtab-text').classList.toggle('active', tab === 'text');
+      document.getElementById('subtab-image').classList.toggle('active', tab === 'image');
+      document.getElementById('import-pane-text').style.display = tab === 'text' ? 'block' : 'none';
+      document.getElementById('import-pane-image').style.display = tab === 'image' ? 'block' : 'none';
+      updateApiIndicators();
+    }
+
+    function setTextParseMode(mode) {
+      state.textParseMode = mode;
+      document.getElementById('modeLineBtn').classList.toggle('active', mode === 'lines');
+      document.getElementById('modePassageBtn').classList.toggle('active', mode === 'passage');
+      document.getElementById('passageDetectBanner').style.display = 'none';
+      parseBulkText(false);
+    }
+
+    function fillPasteSample(kind) {
+      const ta = document.getElementById('bulkTextarea');
+      if (kind === 'mixed') {
+        ta.value = [
+          'apple: りんご',
+          'efficient',
+          'inevitable',
+          'take into account 考慮に入れる',
+          'elaborate'
+        ].join('\n');
+        setTextParseMode('lines');
+      } else if (kind === 'pairs') {
+        ta.value = [
+          'elaborate: 詳しく述べる、精巧な',
+          'inevitable 避けられない',
+          'substantial - かなりの、実質的な | There was a substantial improvement.',
+          'put off 延期する',
+          'comprehensive\t包括的な、総合的な\tThe report offers a comprehensive overview.'
+        ].join('\n');
+        setTextParseMode('lines');
+      } else {
+        ta.value = 'Artificial intelligence is rapidly transforming higher education. Students who cultivate critical thinking, adaptability, and ethical awareness will thrive in an increasingly collaborative global society.';
+        setTextParseMode('passage');
+      }
+      parseBulkText(false);
+    }
+
+    function clearTextImport() {
+      document.getElementById('bulkTextarea').value = '';
+      state.textStaged = [];
+      document.getElementById('textStagingWrap').style.display = 'none';
+      document.getElementById('passageDetectBanner').style.display = 'none';
+      const msgEl = document.getElementById('textAiStatusMsg');
+      if (msgEl) { msgEl.style.display = 'none'; msgEl.innerHTML = ''; }
+      updateApiIndicators();
+    }
+
+    let pasteDebounceTimer = null;
+    function handleBulkTextInput() {
+      clearTimeout(pasteDebounceTimer);
+      pasteDebounceTimer = setTimeout(() => parseBulkText(false), 260);
+    }
+
+    function looksLikeEnglishPassage(text) {
+      const trimmed = text.trim();
+      if (trimmed.length < 70) return false;
+      const hasJapanese = /[\u3040-\u30FF\u3400-\u9FFF]/.test(trimmed);
+      if (hasJapanese) return false;
+      const lines = trimmed.split(/\r?\n/).filter(l => l.trim());
+      const hasLongSentence = lines.some(l => l.split(/\s+/).length >= 10 && /[.!?]/.test(l));
+      const hasDelimiters = /[:：\t|]/.test(trimmed);
+      return hasLongSentence && !hasDelimiters;
+    }
+
+    function parseLineIntoWord(rawLine) {
+      // Remove numbering / bullets like "1. ", "- ", "• "
+      let line = rawLine.trim().replace(/^(?:[\d０-９]+[.)．、)\]]|[-*•・▪◦‣▶])\s+/, '').trim();
+      if (!line) return null;
+
+      let word = '';
+      let meaning = '';
+      let example = '';
+
+      // 1) Pipe or Tab separated (supports up to 3 columns: word | meaning | example)
+      if (line.includes('\t') || line.includes('|')) {
+        const sep = line.includes('\t') ? '\t' : '|';
+        const parts = line.split(sep).map(s => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          // Check if first part itself has "word: meaning" and second is example
+          const sub = splitWordAndMeaning(parts[0]);
+          if (sub && sub.meaning && parts.length === 2) {
+            word = sub.word;
+            meaning = sub.meaning;
+            example = parts[1];
+          } else {
+            word = parts[0];
+            meaning = parts[1] || '';
+            example = parts.slice(2).join(' ');
+          }
+        } else {
+          word = parts[0] || '';
+        }
+      } else {
+        const res = splitWordAndMeaning(line);
+        word = res.word;
+        meaning = res.meaning;
+      }
+
+      // If reversed (Japanese on left, English on right), swap automatically
+      const hasJaWord = /[\u3040-\u30FF\u3400-\u9FFF]/.test(word);
+      const hasEnMeaning = /^[A-Za-z][A-Za-z0-9\s'’.,-]*$/.test(meaning);
+      if (hasJaWord && hasEnMeaning && meaning) {
+        const tmp = word;
+        word = meaning;
+        meaning = tmp;
+      }
+
+      word = word.trim();
+      meaning = meaning.trim();
+      example = example.trim();
+      if (!word) return null;
+      return { word, meaning, example, exampleJa: '', pos: '', aiGenerated: false };
+    }
+
+    function splitWordAndMeaning(line) {
+      // Colon / equals / dash delimiters: "apple: りんご", "apple - りんご", "apple ＝ りんご"
+      const delimMatch = line.match(/^(.+?)\s*(?:[:：=＝—–]|(?:\s+-\s+))\s*(.+)$/);
+      if (delimMatch) {
+        return { word: delimMatch[1].trim(), meaning: delimMatch[2].trim() };
+      }
+
+      // Comma CSV: "apple, りんご"
+      const csvMatch = line.match(/^([A-Za-z][A-Za-z0-9\s'’-]*?)\s*[,，]\s*(.+)$/);
+      if (csvMatch) {
+        return { word: csvMatch[1].trim(), meaning: csvMatch[2].trim() };
+      }
+
+      // Parentheses: "apple (りんご)" or "apple（りんご）"
+      const parenMatch = line.match(/^([A-Za-z][A-Za-z0-9\s'’-]+?)\s*[（(]([^）)]+)[）)]\s*$/);
+      if (parenMatch) {
+        return { word: parenMatch[1].trim(), meaning: parenMatch[2].trim() };
+      }
+
+      // English phrase followed by Japanese meaning separated by whitespace: "look forward to 楽しみにする"
+      const jaBoundary = line.match(/^([A-Za-z][A-Za-z0-9\s'’./-]*?)\s+([\u3040-\u30FF\u3400-\u9FFF〜～「『（(].*)$/);
+      if (jaBoundary) {
+        return { word: jaBoundary[1].trim(), meaning: jaBoundary[2].trim() };
+      }
+
+      // Fallback: if 2+ tokens separated by full-width space or multiple spaces
+      const wideSpace = line.match(/^(.+?)(?:　+|\s{2,})(.+)$/);
+      if (wideSpace) {
+        return { word: wideSpace[1].trim(), meaning: wideSpace[2].trim() };
+      }
+
+      // Pure English single word or phrase without meaning
+      return { word: line.trim(), meaning: '' };
+    }
+
+    function extractWordsFromPassage(text) {
+      const tokens = text.match(/[A-Za-z][A-Za-z'-]{2,}/g) || [];
+      const seen = new Set();
+      const results = [];
+      for (const raw of tokens) {
+        const clean = raw.replace(/^['-]+|['-]+$/g, '');
+        if (clean.length < 3) continue;
+        const lower = clean.toLowerCase();
+        if (STOP_WORDS.has(lower)) continue;
+        if (seen.has(lower)) continue;
+        seen.add(lower);
+        results.push({ word: lower, meaning: '', example: '', exampleJa: '', pos: '', aiGenerated: false });
+      }
+      return results;
+    }
+
+    function parseBulkText(notifyEmpty = false) {
+      const raw = document.getElementById('bulkTextarea').value;
+      const banner = document.getElementById('passageDetectBanner');
+
+      if (!raw.trim()) {
+        state.textStaged = [];
+        document.getElementById('textStagingWrap').style.display = 'none';
+        banner.style.display = 'none';
+        updateApiIndicators();
+        if (notifyEmpty) showToast('テキストを貼り付けてください', 'error');
+        return;
+      }
+
+      if (state.textParseMode === 'lines' && looksLikeEnglishPassage(raw)) {
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+
+      let parsed = [];
+      if (state.textParseMode === 'passage') {
+        parsed = extractWordsFromPassage(raw);
+      } else {
+        const lines = raw.split(/\r?\n/);
+        for (const line of lines) {
+          const item = parseLineIntoWord(line);
+          if (item) parsed.push(item);
+        }
+      }
+
+      const existingKeys = new Set(state.words.map(w => normalizeWordKey(w.word)));
+      state.textStaged = parsed.map(item => {
+        const isDup = existingKeys.has(normalizeWordKey(item.word));
+        return {
+          ...item,
+          selected: !isDup,
+          isDup
+        };
+      });
+
+      renderStagingList('text');
+      updateApiIndicators();
+    }
+
+    /* ============================================================
+       Shared Staging UI (for both Text & Image Bulk Import)
+       ============================================================ */
+    function renderStagingList(source) {
+      const arr = source === 'text' ? state.textStaged : state.imageStaged;
+      const wrap = document.getElementById(source + 'StagingWrap');
+      const listEl = document.getElementById(source + 'StagingList');
+      const countEl = document.getElementById(source + 'StagingCount');
+
+      if (!arr.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+
+      wrap.style.display = 'block';
+      const selectedCount = arr.filter(x => x.selected).length;
+      countEl.textContent = `${arr.length}件を検出（${selectedCount}件を選択中）`;
+
+      listEl.innerHTML = arr.map((item, idx) => `
+        <div class="staging-row ${item.isDup ? 'dup' : ''}">
+          <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="updateStagedField('${source}', ${idx}, 'selected', this.checked)" />
+          <input class="input" type="text" value="${escapeHtml(item.word)}" placeholder="英単語" oninput="updateStagedField('${source}', ${idx}, 'word', this.value)" />
+          <input class="input row-extra" type="text" value="${escapeHtml(item.meaning)}" placeholder="日本語の意味" oninput="updateStagedField('${source}', ${idx}, 'meaning', this.value)" />
+          <div class="staging-ex-col row-extra">
+            <input class="input" type="text" value="${escapeHtml(item.example)}" placeholder="短い例文（任意）" oninput="updateStagedField('${source}', ${idx}, 'example', this.value)" />
+            <input class="input ex-ja-input" type="text" value="${escapeHtml(item.exampleJa || '')}" placeholder="例文の日本語訳（任意）" oninput="updateStagedField('${source}', ${idx}, 'exampleJa', this.value)" />
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+            ${item.aiGenerated ? '<span class="ai-filled-tag">✨AI</span>' : ''}
+            ${item.isDup ? '<span class="dup-tag">登録済み</span>' : ''}
+            <button class="mini-icon-btn del" title="この行を除外" onclick="removeStagedRow('${source}', ${idx})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateStagedField(source, idx, field, value) {
+      const arr = source === 'text' ? state.textStaged : state.imageStaged;
+      if (!arr[idx]) return;
+      arr[idx][field] = value;
+      if (field === 'selected') {
+        const selectedCount = arr.filter(x => x.selected).length;
+        document.getElementById(source + 'StagingCount').textContent = `${arr.length}件を検出（${selectedCount}件を選択中）`;
+      }
+    }
+
+    function removeStagedRow(source, idx) {
+      const arr = source === 'text' ? state.textStaged : state.imageStaged;
+      arr.splice(idx, 1);
+      renderStagingList(source);
+      updateApiIndicators();
+    }
+
+    function toggleAllStaged(source, checked) {
+      const arr = source === 'text' ? state.textStaged : state.imageStaged;
+      arr.forEach(item => { item.selected = checked; });
+      renderStagingList(source);
+    }
+
+    function commitStaged(source) {
+      const arr = source === 'text' ? state.textStaged : state.imageStaged;
+      const toAdd = arr.filter(item => item.selected && item.word.trim());
+      if (toAdd.length === 0) {
+        showToast('登録する単語が選択されていません', 'error');
+        return;
+      }
+
+      const now = Date.now();
+      let addedCount = 0;
+      let updatedCount = 0;
+
+      toAdd.forEach((item, i) => {
+        const key = normalizeWordKey(item.word);
+        const existing = state.words.find(w => normalizeWordKey(w.word) === key);
+        if (existing) {
+          if (item.meaning.trim()) existing.meaning = item.meaning.trim();
+          if (item.example.trim()) existing.example = item.example.trim();
+          if (item.exampleJa && item.exampleJa.trim()) existing.exampleJa = item.exampleJa.trim();
+          if (item.pos && item.pos.trim()) existing.pos = item.pos.trim();
+          existing.updatedAt = now + i;
+          updatedCount += 1;
+        } else {
+          state.words.unshift({
+            id: generateId(),
+            word: item.word.trim(),
+            meaning: item.meaning.trim() || '（意味未入力）',
+            pos: (item.pos || '').trim(),
+            example: item.example.trim(),
+            exampleJa: (item.exampleJa || '').trim(),
+            status: 'new',
+            createdAt: now + i,
+            updatedAt: now + i
+          });
+          addedCount += 1;
+        }
+      });
+
+      saveWords();
+
+      if (source === 'text') {
+        clearTextImport();
+      } else {
+        state.imageStaged = [];
+        document.getElementById('imageStagingWrap').style.display = 'none';
+        resetImageUpload();
+      }
+
+      const msg = updatedCount > 0
+        ? `✅ ${addedCount}語を新規登録、${updatedCount}語を更新しました！`
+        : `✅ ${addedCount}語を単語帳に一括登録しました！`;
+      showToast(msg, 'success');
+
+      // Refresh study queue so newly added words are ready immediately
+      startStudySession(true);
+    }
+
+    /* ============================================================
+       Bulk Import 2: Photo Upload + Gemini API Integration
+       ============================================================ */
+    function setupDropzone() {
+      const dz = document.getElementById('imageDropzone');
+      ['dragenter', 'dragover'].forEach(ev => {
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dz.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dz.classList.remove('dragover');
+        });
+      });
+      dz.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) processSelectedImageFile(file);
+      });
+    }
+
+    function handleImageFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) processSelectedImageFile(file);
+    }
+
+    function processSelectedImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（JPG / PNG / WebP など）を選んでください', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // Resize large photos on client canvas so Gemini API is fast & reliable
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round(height * (maxDim / width));
+              width = maxDim;
+            } else {
+              width = Math.round(width * (maxDim / height));
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          const base64 = dataUrl.split(',')[1];
+
+          state.uploadedImage = {
+            base64,
+            mimeType: 'image/jpeg',
+            name: file.name,
+            width,
+            height,
+            sizeKB: Math.round((base64.length * 3) / 4 / 1024)
+          };
+
+          document.getElementById('imagePreviewEl').src = dataUrl;
+          document.getElementById('imageFileName').textContent = file.name;
+          document.getElementById('imageFileMeta').textContent = `最適化済み: ${width}×${height}px（約 ${state.uploadedImage.sizeKB} KB）`;
+          document.getElementById('imageDropzone').style.display = 'none';
+          document.getElementById('imagePreviewBox').style.display = 'grid';
+          document.getElementById('imageStatusMsg').textContent = '';
+        };
+        img.onerror = () => showToast('画像の読み込みに失敗しました', 'error');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetImageUpload() {
+      state.uploadedImage = null;
+      document.getElementById('imageFileInput').value = '';
+      document.getElementById('imageDropzone').style.display = 'block';
+      document.getElementById('imagePreviewBox').style.display = 'none';
+      document.getElementById('imageStatusMsg').textContent = '';
+    }
+
+    const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+
+    async function callGeminiApi(parts, useJsonSchema = true, options = {}) {
+      const apiKey = getApiKey();
+      const primaryModel = getGeminiModel();
+      const allowFallback = options.allowFallback !== false;
+      if (!apiKey) {
+        throw new Error('Gemini APIキーが未設定です。設定画面から入力してください。');
+      }
+
+      const body = {
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0.2
+        }
+      };
+
+      if (useJsonSchema) {
+        body.generationConfig.responseMimeType = 'application/json';
+        body.generationConfig.responseSchema = {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              word: { type: 'STRING' },
+              meaning: { type: 'STRING' },
+              example: { type: 'STRING' },
+              exampleJa: { type: 'STRING' },
+              pos: { type: 'STRING' }
+            },
+            required: ['word', 'meaning', 'example', 'exampleJa']
+          }
+        };
+      }
+
+      const candidates = allowFallback
+        ? [primaryModel, ...FALLBACK_MODELS.filter(m => m !== primaryModel)]
+        : [primaryModel];
+
+      let lastErr = null;
+      for (let i = 0; i < candidates.length; i++) {
+        const modelName = candidates[i];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const apiMsg = data && data.error && data.error.message ? data.error.message : `HTTP ${res.status}`;
+          lastErr = new Error(`Gemini APIエラー (${modelName}): ${apiMsg}`);
+          // Retry with fallback model if model is not found (404) or rate-limited/quota (429) or overloaded (503)
+          const canRetry = allowFallback && i < candidates.length - 1 && (res.status === 404 || res.status === 429 || res.status === 503);
+          if (canRetry) continue;
+          throw lastErr;
+        }
+
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+        if (!text.trim()) {
+          throw new Error('AIから有効な応答が得られませんでした。入力内容や画像の鮮明さを確認して再試行してください。');
+        }
+        return { text, usedModel: modelName, fellBack: modelName !== primaryModel };
+      }
+
+      throw lastErr || new Error('Gemini APIの呼び出しに失敗しました。');
+    }
+
+    function parseJsonArrayFromAi(rawText) {
+      let cleaned = rawText.trim();
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        const match = cleaned.match(/\[[\s\S]*\]/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      }
+      throw new Error('AIの応答を単語リストとして解析できませんでした。もう一度お試しください。');
+    }
+
+    async function extractWordsFromImage() {
+      if (state.isAiImageLoading) return;
+      if (!state.uploadedImage) {
+        showToast('先に写真を選択してください', 'error');
+        return;
+      }
+      const statusEl = document.getElementById('imageStatusMsg');
+      if (!getApiKey()) {
+        statusEl.innerHTML = '💡 設定画面からGemini APIキーを登録すると画像からの自動抽出が使えます。（<a href="#" onclick="openApiKeySettings(); return false;" style="color:var(--ai); font-weight:700;">設定画面で登録する</a>）';
+        showToast('設定画面からGemini APIキーを登録すると画像抽出が使えます');
+        return;
+      }
+
+      const btn = document.getElementById('btnRunGeminiImage');
+      const extraHint = document.getElementById('imagePromptExtra').value.trim();
+
+      state.isAiImageLoading = true;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> AIが画像を解析中...';
+      statusEl.textContent = '単語帳・ノートから英単語と意味を読み取っています（数秒〜十数秒かかります）...';
+
+      try {
+        const prompt = [
+          'あなたは日本の大学1年生向けの英語学習アシスタントです。',
+          '添付された画像（単語帳、ノート、教科書、プリントなど）から学習すべき英単語・英語熟語をすべて抽出してください。',
+          '各単語について以下のJSONオブジェクトの配列を返してください：',
+          '- word: 英単語または熟語（見出し語の形に整える）',
+          '- meaning: 簡潔で分かりやすい日本語の意味（画像内に日本語訳があればそれを尊重）',
+          '- example: 大学生活やTOEICでも役立つ自然で短い英語の例文（1文）',
+          '- exampleJa: その英語例文の自然な日本語訳',
+          '- pos: 品詞の1文字略称（名/動/形/副/熟 のいずれか）',
+          '重複する単語は1つにまとめてください。単語が全く見つからない場合は空の配列 [] を返してください。',
+          extraHint ? `追加の指示: ${extraHint}` : ''
+        ].filter(Boolean).join('\n');
+
+        const { text: rawText, usedModel, fellBack } = await callGeminiApi([
+          { text: prompt },
+          {
+            inline_data: {
+              mime_type: state.uploadedImage.mimeType,
+              data: state.uploadedImage.base64
+            }
+          }
+        ], true);
+
+        const items = parseJsonArrayFromAi(rawText);
+        if (!items.length) {
+          statusEl.textContent = '画像内から英単語を検出できませんでした。明るい場所でピントを合わせた写真でお試しください。';
+          showToast('英単語が検出されませんでした', 'error');
+          return;
+        }
+
+        const existingKeys = new Set(state.words.map(w => normalizeWordKey(w.word)));
+        state.imageStaged = items
+          .filter(it => it && it.word)
+          .map(it => {
+            const w = String(it.word || '').trim();
+            const isDup = existingKeys.has(normalizeWordKey(w));
+            return {
+              word: w,
+              meaning: String(it.meaning || '').trim(),
+              example: String(it.example || '').trim(),
+              exampleJa: String(it.exampleJa || '').trim(),
+              pos: String(it.pos || '').trim(),
+              aiGenerated: true,
+              selected: !isDup,
+              isDup
+            };
+          });
+
+        renderStagingList('image');
+        const fallbackNote = fellBack ? `（${usedModel} で自動補完）` : '';
+        statusEl.textContent = `✨ ${state.imageStaged.length}件の英単語を抽出しました！${fallbackNote}下の確認リストをチェックして一括登録してください。`;
+        showToast(`✨ ${state.imageStaged.length}件の単語を抽出しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = '❌ ' + err.message;
+        showToast(err.message, 'error');
+      } finally {
+        state.isAiImageLoading = false;
+        btn.disabled = false;
+        btn.innerHTML = '✨ AIで英単語を抽出する';
+      }
+    }
+
+    async function parseAndAiGenerateText() {
+      if (state.isAiTextLoading) return;
+      const raw = document.getElementById('bulkTextarea').value;
+      const statusEl = document.getElementById('textAiStatusMsg');
+
+      if (!raw.trim()) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = 'var(--text-secondary)';
+        statusEl.textContent = '💡 まずは上のテキストエリアに英単語（例：efficient や apple: りんご）を入力・貼り付けしてください。';
+        showToast('テキストエリアに英単語を入力してください');
+        return;
+      }
+
+      // First run the normal parser so hand-typed meanings (e.g. "apple: りんご") are preserved
+      parseBulkText(false);
+
+      if (!getApiKey()) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = 'var(--ai)';
+        statusEl.innerHTML = '💡 設定画面からGemini APIキーを登録すると自動生成が使えます。（<a href="#" onclick="openApiKeySettings(); return false;" style="color:var(--ai); font-weight:700; text-decoration:underline;">設定画面を開く</a>）';
+        showToast('設定画面からGemini APIキーを登録すると自動生成が使えます');
+        return;
+      }
+
+      // Pick ONLY rows where meaning is missing (English word-only rows)
+      const missingMeaningRows = state.textStaged.filter(row => row.word.trim() && !row.meaning.trim());
+      if (missingMeaningRows.length === 0) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = 'var(--success)';
+        statusEl.textContent = '✅ すべての行に意味が入力されているため、そのままプレビューを作成しました！';
+        showToast('すべての行に意味が入力済みです（そのまま登録できます）', 'success');
+        return;
+      }
+
+      // Deduplicate target words for API call
+      const uniqueTargets = [];
+      const seenKeys = new Set();
+      for (const row of missingMeaningRows) {
+        const key = normalizeWordKey(row.word);
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueTargets.push(row.word.trim());
+        }
+      }
+
+      const btn = document.getElementById('btnAiAutoGenerateText');
+      state.isAiTextLoading = true;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> AIが意味と例文を作成中...';
+      statusEl.style.display = 'block';
+      statusEl.style.color = 'var(--text-secondary)';
+      statusEl.textContent = `✨ 意味が未入力の ${uniqueTargets.length} 語について、Geminiが意味・例文・日本語訳を作成しています...`;
+
+      try {
+        const resultMap = new Map();
+        const batchSize = 35;
+        let lastUsedModel = getGeminiModel();
+        let anyFallback = false;
+
+        for (let start = 0; start < uniqueTargets.length; start += batchSize) {
+          const batch = uniqueTargets.slice(start, start + batchSize);
+          const prompt = [
+            'あなたは日本の大学1年生向けの英語学習アシスタントです。',
+            '以下の英単語・熟語リストそれぞれについて、意味・短い自然な例文・例文の日本語訳を生成し、JSON配列で返してください。',
+            '形式：[{"word": "英単語", "meaning": "簡潔で分かりやすい日本語の意味", "example": "短い自然な英語の例文（1文）", "exampleJa": "例文の日本語訳", "pos": "品詞の1文字略称(名/動/形/副/熟)"}]',
+            '注意：入力された英単語のスペルをそのまま word に含め、すべての単語を漏れなく返してください。',
+            '',
+            batch.join('\n')
+          ].join('\n');
+
+          const { text: rawText, usedModel, fellBack } = await callGeminiApi([{ text: prompt }], true);
+          lastUsedModel = usedModel;
+          if (fellBack) anyFallback = true;
+
+          const items = parseJsonArrayFromAi(rawText);
+          items.forEach(item => {
+            if (item && item.word) {
+              resultMap.set(normalizeWordKey(item.word), item);
+            }
+          });
+        }
+
+        let filledCount = 0;
+        state.textStaged.forEach(row => {
+          if (!row.meaning.trim()) {
+            const hit = resultMap.get(normalizeWordKey(row.word));
+            if (hit) {
+              if (hit.meaning) row.meaning = String(hit.meaning).trim();
+              if (!row.example.trim() && hit.example) row.example = String(hit.example).trim();
+              if (!row.exampleJa && hit.exampleJa) row.exampleJa = String(hit.exampleJa).trim();
+              if (!row.pos && hit.pos) row.pos = String(hit.pos).trim();
+              row.aiGenerated = true;
+              filledCount += 1;
+            }
+          }
+        });
+
+        renderStagingList('text');
+        const handCount = state.textStaged.length - filledCount;
+        const fallbackNote = anyFallback ? `（${lastUsedModel} で生成）` : '';
+        statusEl.style.color = 'var(--success)';
+        statusEl.textContent = handCount > 0
+          ? `✅ AIが ${filledCount} 語の意味・例文を生成し、手入力の ${handCount} 語と合体してプレビューに表示しました！${fallbackNote}`
+          : `✅ AIが ${filledCount} 語の意味・例文・日本語訳を作成しました！内容を確認して一括登録してください。${fallbackNote}`;
+        showToast(`✨ ${filledCount}語の意味・例文を自動生成しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = '❌ ' + err.message;
+        showToast(err.message, 'error');
+      } finally {
+        state.isAiTextLoading = false;
+        btn.disabled = false;
+        btn.innerHTML = '✨ AIで意味・例文を自動生成して解析';
+      }
+    }
+
+    /* ============================================================
+       Word List View & Single Word CRUD
+       ============================================================ */
+    function setListFilter(filter) {
+      state.listFilter = filter;
+      document.querySelectorAll('#listFilterPills .pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.listFilter === filter);
+      });
+      renderWordList();
+    }
+
+    function renderWordList() {
+      const container = document.getElementById('wordListContainer');
+      const query = (document.getElementById('listSearchInput').value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('listSortSelect').value;
+
+      let list = state.words.filter(w => {
+        if (state.listFilter !== 'all' && w.status !== state.listFilter) return false;
+        if (!query) return true;
+        return (
+          w.word.toLowerCase().includes(query) ||
+          w.meaning.toLowerCase().includes(query) ||
+          w.example.toLowerCase().includes(query)
+        );
+      });
+
+      if (sortBy === 'newest') list.sort((a, b) => b.createdAt - a.createdAt);
+      else if (sortBy === 'oldest') list.sort((a, b) => a.createdAt - b.createdAt);
+      else if (sortBy === 'alpha') list.sort((a, b) => a.word.localeCompare(b.word));
+      else if (sortBy === 'reviewFirst') {
+        const order = { review: 0, new: 1, mastered: 2 };
+        list.sort((a, b) => order[a.status] - order[b.status] || b.createdAt - a.createdAt);
+      }
+
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding:32px 16px;">
+            <div class="empty-emoji">🔍</div>
+            <h3>表示する単語がありません</h3>
+            <p>${state.words.length === 0 ? 'まずは「一括登録」または「＋ 1語追加」から単語を登録しましょう。' : '検索キーワードやフィルター条件を変えてみてください。'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(w => `
+        <div class="word-item">
+          <div class="word-main">
+            <div class="word-head-line">
+              <span class="word-en">${escapeHtml(w.word)}</span>
+              ${w.pos ? `<span class="pos-tag">${escapeHtml(w.pos)}</span>` : ''}
+              ${renderStatusBadge(w.status)}
+            </div>
+            <div class="word-ja">${escapeHtml(w.meaning)}</div>
+            ${w.example
+              ? `<div class="word-ex">
+                  <div>💬 ${escapeHtml(w.example)}</div>
+                  ${w.exampleJa ? `<div class="word-ex-ja">${escapeHtml(w.exampleJa)}</div>` : ''}
+                </div>`
+              : ''
+            }
+          </div>
+          <div class="word-actions">
+            <button class="mini-icon-btn" title="発音を聞く" onclick="speakWordById('${w.id}', 'word', event)">🔊</button>
+            <button class="mini-icon-btn" title="ステータス切替（未学習→復習→覚えた）" onclick="cycleWordStatus('${w.id}')">🔄</button>
+            <button class="mini-icon-btn" title="編集" onclick="openWordModal('${w.id}')">✏️</button>
+            <button class="mini-icon-btn del" title="削除" onclick="deleteWord('${w.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function cycleWordStatus(id) {
+      const w = state.words.find(item => item.id === id);
+      if (!w) return;
+      const next = w.status === 'new' ? 'review' : (w.status === 'review' ? 'mastered' : 'review');
+      w.status = next;
+      w.updatedAt = Date.now();
+      saveWords();
+      renderWordList();
+      showToast(`「${w.word}」を${next === 'mastered' ? '覚えた' : 'まだ（復習）'}に変更しました`);
+    }
+
+    function deleteWord(id) {
+      const w = state.words.find(item => item.id === id);
+      if (!w) return;
+      if (!confirm(`「${w.word}」を削除しますか？`)) return;
+      state.words = state.words.filter(item => item.id !== id);
+      saveWords();
+      renderWordList();
+      showToast(`「${w.word}」を削除しました`);
+    }
+
+    function openWordModal(id = null) {
+      const backdrop = document.getElementById('wordModalBackdrop');
+      const title = document.getElementById('wordModalTitle');
+      if (id) {
+        const w = state.words.find(item => item.id === id);
+        if (!w) return;
+        title.textContent = '単語を編集';
+        document.getElementById('editWordId').value = w.id;
+        document.getElementById('editWordEn').value = w.word;
+        document.getElementById('editWordJa').value = w.meaning;
+        document.getElementById('editWordPos').value = w.pos || '';
+        document.getElementById('editWordEx').value = w.example || '';
+        document.getElementById('editWordExJa').value = w.exampleJa || '';
+        document.getElementById('editWordStatus').value = w.status;
+      } else {
+        title.textContent = '新しい単語を追加';
+        document.getElementById('editWordId').value = '';
+        document.getElementById('editWordEn').value = '';
+        document.getElementById('editWordJa').value = '';
+        document.getElementById('editWordPos').value = '';
+        document.getElementById('editWordEx').value = '';
+        document.getElementById('editWordExJa').value = '';
+        document.getElementById('editWordStatus').value = 'new';
+      }
+      backdrop.classList.add('open');
+      setTimeout(() => document.getElementById('editWordEn').focus(), 50);
+    }
+
+    function closeWordModal() {
+      document.getElementById('wordModalBackdrop').classList.remove('open');
+    }
+
+    function saveWordModal() {
+      const id = document.getElementById('editWordId').value;
+      const word = document.getElementById('editWordEn').value.trim();
+      const meaning = document.getElementById('editWordJa').value.trim();
+      const pos = document.getElementById('editWordPos').value.trim();
+      const example = document.getElementById('editWordEx').value.trim();
+      const exampleJa = document.getElementById('editWordExJa').value.trim();
+      const status = document.getElementById('editWordStatus').value;
+
+      if (!word || !meaning) {
+        showToast('英単語と日本語の意味を入力してください', 'error');
+        return;
+      }
+
+      const now = Date.now();
+      if (id) {
+        const existing = state.words.find(w => w.id === id);
+        if (existing) {
+          existing.word = word;
+          existing.meaning = meaning;
+          existing.pos = pos;
+          existing.example = example;
+          existing.exampleJa = exampleJa;
+          existing.status = status;
+          existing.updatedAt = now;
+        }
+        showToast(`「${word}」を更新しました`, 'success');
+      } else {
+        state.words.unshift({
+          id: generateId(),
+          word,
+          meaning,
+          pos,
+          example,
+          exampleJa,
+          status,
+          createdAt: now,
+          updatedAt: now
+        });
+        showToast(`「${word}」を追加しました`, 'success');
+      }
+
+      saveWords();
+      closeWordModal();
+      renderWordList();
+    }
+
+    /* ============================================================
+       Settings & JSON Backup
+       ============================================================ */
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('apiKeyInput');
+      const btn = document.getElementById('btnToggleKey');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '隠す' : '表示';
+    }
+
+    function handleModelSelectChange() {
+      const select = document.getElementById('geminiModelSelect');
+      const customWrap = document.getElementById('customModelWrap');
+      const isCustom = select.value === 'custom';
+      customWrap.style.display = isCustom ? 'block' : 'none';
+      if (isCustom) {
+        const customVal = document.getElementById('customModelInput').value.trim();
+        if (customVal && !isDeprecatedGeminiModel(customVal)) {
+          localStorage.setItem(STORAGE_KEYS.MODEL, customVal);
+        }
+        setTimeout(() => document.getElementById('customModelInput').focus(), 30);
+      } else {
+        localStorage.setItem(STORAGE_KEYS.MODEL, select.value);
+        document.getElementById('apiTestResult').textContent = '';
+        showToast(`使用モデルを「${select.value}」に保存しました`, 'success');
+      }
+    }
+
+    function handleCustomModelInput() {
+      const select = document.getElementById('geminiModelSelect');
+      if (select.value !== 'custom') return;
+      const customVal = document.getElementById('customModelInput').value.trim();
+      if (customVal && !isDeprecatedGeminiModel(customVal)) {
+        localStorage.setItem(STORAGE_KEYS.MODEL, customVal);
+      }
+    }
+
+    function saveApiSettings() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const selectVal = document.getElementById('geminiModelSelect').value;
+      let model = selectVal;
+      if (selectVal === 'custom') {
+        model = document.getElementById('customModelInput').value.trim() || DEFAULT_GEMINI_MODEL;
+      }
+      if (isDeprecatedGeminiModel(model)) {
+        model = DEFAULT_GEMINI_MODEL;
+        document.getElementById('geminiModelSelect').value = DEFAULT_GEMINI_MODEL;
+        document.getElementById('customModelWrap').style.display = 'none';
+      }
+      if (key) localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+      else localStorage.removeItem(STORAGE_KEYS.API_KEY);
+      localStorage.setItem(STORAGE_KEYS.MODEL, model);
+      updateApiIndicators();
+      document.getElementById('apiTestResult').textContent = '';
+      showToast(`Gemini API設定を保存しました（モデル: ${model}）`, 'success');
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(STORAGE_KEYS.API_KEY);
+      document.getElementById('apiKeyInput').value = '';
+      document.getElementById('apiTestResult').textContent = '';
+      updateApiIndicators();
+      showToast('APIキーを削除しました');
+    }
+
+    async function testGeminiConnection() {
+      saveApiSettings();
+      const resultEl = document.getElementById('apiTestResult');
+      const btn = document.getElementById('btnTestApi');
+      if (!getApiKey()) {
+        resultEl.style.color = 'var(--danger)';
+        resultEl.textContent = '❌ 先にGemini APIキーを入力してください。';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'テスト中...';
+      resultEl.style.color = 'var(--text-secondary)';
+      resultEl.textContent = `Gemini API（${getGeminiModel()}）へ接続確認中...`;
+
+      try {
+        const { usedModel, fellBack } = await callGeminiApi([{ text: 'Reply with OK' }], false, { allowFallback: true });
+        resultEl.style.color = 'var(--success)';
+        resultEl.textContent = fellBack
+          ? `✅ 接続成功！（指定モデルは応答不可だったため ${usedModel} に自動切替して成功しました）`
+          : `✅ 接続成功！（${usedModel} が利用可能です）`;
+        showToast('Gemini APIの接続テストに成功しました！', 'success');
+      } catch (err) {
+        resultEl.style.color = 'var(--danger)';
+        resultEl.textContent = '❌ ' + err.message;
+        showToast('接続テストに失敗しました', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '接続テスト';
+      }
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        app: 'LexiNote',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        words: state.words
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lexinote-backup-${todayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`💾 ${state.words.length}語のバックアップを書き出しました`, 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedList = Array.isArray(parsed) ? parsed : parsed.words;
+          if (!Array.isArray(importedList)) {
+            throw new Error('有効なバックアップJSON形式ではありません。');
+          }
+
+          const replaceAll = state.words.length > 0
+            ? confirm(`バックアップ内に ${importedList.length}語 見つかりました。\n\n「OK」＝ 現在の単語をすべて置き換える\n「キャンセル」＝ 現在の単語に追加（重複はスキップ）`)
+            : true;
+
+          const normalized = importedList
+            .filter(w => w && w.word)
+            .map(normalizeStoredWord);
+
+          if (replaceAll) {
+            state.words = normalized;
+            saveWords();
+            startStudySession(true);
+            showToast(`✅ ${normalized.length}語をバックアップから復元しました`, 'success');
+          } else {
+            const existingKeys = new Set(state.words.map(w => normalizeWordKey(w.word)));
+            let added = 0;
+            normalized.forEach(w => {
+              if (!existingKeys.has(normalizeWordKey(w.word))) {
+                state.words.push(w);
+                existingKeys.add(normalizeWordKey(w.word));
+                added += 1;
+              }
+            });
+            saveWords();
+            startStudySession(true);
+            showToast(`✅ ${added}語を追加しました（重複はスキップ）`, 'success');
+          }
+        } catch (err) {
+          showToast('読み込みに失敗しました: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function addStarterSamples() {
+      const existingKeys = new Set(state.words.map(w => normalizeWordKey(w.word)));
+      const now = Date.now();
+      let added = 0;
+      STARTER_WORDS.forEach((item, i) => {
+        if (!existingKeys.has(normalizeWordKey(item.word))) {
+          state.words.unshift({
+            id: generateId(),
+            ...item,
+            createdAt: now + i,
+            updatedAt: now + i
+          });
+          added += 1;
+        }
+      });
+      saveWords();
+      startStudySession(true);
+      if (added > 0) showToast(`🎓 サンプル単語を${added}語追加しました`, 'success');
+      else showToast('サンプル単語はすでに登録済みです');
+    }
+
+    function resetAllStatuses() {
+      if (!state.words.length) return;
+      if (!confirm('すべての単語のステータスを「未学習」に戻しますか？')) return;
+      state.words.forEach(w => { w.status = 'new'; });
+      saveWords();
+      startStudySession(true);
+      showToast('学習ステータスを初期化しました');
+    }
+
+    function deleteAllWords() {
+      if (!state.words.length) return;
+      if (!confirm(`登録されている全 ${state.words.length} 語を削除します。よろしいですか？（事前にJSON書き出しをおすすめします）`)) return;
+      state.words = [];
+      saveWords();
+      startStudySession(true);
+      showToast('すべての単語を削除しました');
+    }
+
+    /* ============================================================
+       Bootstrap
+       ============================================================ */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      setupDropzone();
+      updateStatsUI();
+      startStudySession(true);
+    });
+  </script>
+</body>
+</html>
